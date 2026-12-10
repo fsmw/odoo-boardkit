@@ -74,7 +74,8 @@ function themeLegend(plugins, itemType, seriesCount, tokens) {
     plugins.legend = {
         ...plugins.legend,
         display: Boolean(plugins.legend.display) && !redundant,
-        position: cartesian ? "top" : "bottom",
+        // Pie-like charts may list values beside the chart (see renderer).
+        position: cartesian ? "top" : plugins.legend.position || "bottom",
         align: cartesian ? "end" : "center",
         labels: {
             ...plugins.legend.labels,

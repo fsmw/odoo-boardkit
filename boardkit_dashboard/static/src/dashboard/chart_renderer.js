@@ -524,6 +524,23 @@ export class ChartRenderer extends Component {
             };
         }
         if (PIE_LIKE.includes(itemType)) {
+            // Like summary reports: each slice is listed with its value next
+            // to the chart, so the figures are readable without hovering.
+            const currency = this.props.currency;
+            options.plugins.legend.position = "right";
+            // Default legend width (half the chart) truncates amounts.
+            options.plugins.legend.maxWidth = 240;
+            options.plugins.legend.labels.generateLabels = (chart) => {
+                const base = chart.constructor.overrides[chart.config.type];
+                const items = base.plugins.legend.labels.generateLabels(chart);
+                const series = chart.data.datasets[0]?.data || [];
+                for (const item of items) {
+                    const value = Number(series[item.index]) || 0;
+                    const formatted = formatItemValue(value, config, currency);
+                    item.text = `${item.text}   ${formatted}`;
+                }
+                return items;
+            };
             options.plugins.tooltip = {
                 callbacks: {
                     label: (context) => {

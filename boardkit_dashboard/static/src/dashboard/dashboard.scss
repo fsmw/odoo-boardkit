@@ -261,6 +261,15 @@
             flex: 0 1 auto;
             align-self: center;
         }
+
+        // With the value legend beside the chart, use the largest 2:1 box.
+        &[data-type="pie"][data-legend="side"],
+        &[data-type="doughnut"][data-legend="side"],
+        &[data-type="polar"][data-legend="side"] {
+            width: #{"min(100%, calc(100cqh * 2))"};
+            height: #{"min(100%, calc(100cqi / 2))"};
+            aspect-ratio: 2 / 1;
+        }
     }
 
     .o_boardkit_dashboard_error_text {
