@@ -7,31 +7,7 @@
             t-att-data-item-type="config.type"
             t-att-style="cardStyle"
         >
-            <div
-                class="o_boardkit_dashboard_card_header d-flex align-items-center gap-2 px-3 pt-2"
-                t-att-class="props.editable ? 'o_grab' : ''"
-                t-on-pointerdown="(ev) => props.editable and props.onDragStart(ev)"
-            >
-                <span
-                    t-if="showHeaderIcon"
-                    class="o_boardkit_dashboard_card_icon d-flex align-items-center justify-content-center"
-                    aria-hidden="true"
-                >
-                    <i t-att-class="icon.className" />
-                </span>
-                <span
-                    class="o_boardkit_dashboard_card_title text-truncate"
-                    t-att-class="titleClass"
-                    t-att-title="config.description || config.name"
-                    t-esc="config.name"
-                />
-                <span class="ms-auto" />
-                <i
-                    t-if="props.editable"
-                    class="fa fa-arrows o_boardkit_dashboard_drag_icon"
-                    role="img"
-                    aria-label="Move"
-                />
+            <!-- Item menu floats over the card so it never reserves a row. -->
                 <Dropdown t-if="!props.editable and !props.preview">
                     <button
                         class="btn btn-sm btn-link p-0 o_boardkit_dashboard_card_menu"
@@ -59,6 +35,32 @@
                         >Delete</DropdownItem>
                     </t>
                 </Dropdown>
+            <div
+                t-if="config.type !== 'headline' or props.editable"
+                class="o_boardkit_dashboard_card_header d-flex align-items-center gap-2 px-3 pt-2"
+                t-att-class="props.editable ? 'o_grab' : ''"
+                t-on-pointerdown="(ev) => props.editable and props.onDragStart(ev)"
+            >
+                <span
+                    t-if="showHeaderIcon"
+                    class="o_boardkit_dashboard_card_icon d-flex align-items-center justify-content-center"
+                    aria-hidden="true"
+                >
+                    <i t-att-class="icon.className" />
+                </span>
+                <span
+                    class="o_boardkit_dashboard_card_title text-truncate"
+                    t-att-class="titleClass"
+                    t-att-title="config.description || config.name"
+                    t-esc="config.name"
+                />
+                <span class="ms-auto" />
+                <i
+                    t-if="props.editable"
+                    class="fa fa-arrows o_boardkit_dashboard_drag_icon"
+                    role="img"
+                    aria-label="Move"
+                />
             </div>
             <div
                 t-if="cardSubtitle and !isDrilled"
@@ -252,7 +254,7 @@
                 <!-- Headline -->
                 <div
                     t-elif="config.type === 'headline'"
-                    class="o_boardkit_headline d-flex flex-column h-100 justify-content-center"
+                    class="o_boardkit_headline d-flex flex-wrap align-items-baseline column-gap-3 h-100 align-content-center"
                     t-att-class="config.show_records and !props.editable ? 'cursor-pointer' : ''"
                     t-on-click="onBodyClicked"
                 >

@@ -250,7 +250,7 @@ export const DEFAULT_ITEM_SIZE = {
     funnel: {w: 4, h: 5},
     map: {w: 6, h: 6},
     list: {w: 6, h: 5},
-    headline: {w: 12, h: 2},
+    headline: {w: 12, h: 1},
     ranking: {w: 6, h: 5},
     segmented: {w: 4, h: 4},
     chart: {w: 6, h: 5},

@@ -49,6 +49,8 @@ function intersects(a, b) {
 }
 
 const FILTERS_OPEN_KEY = "boardkit_dashboard.filters_open";
+// A headline is one line of text; every other item needs two rows.
+const minItemRows = (item) => (item?.type === "headline" ? 1 : 2);
 
 export class BoardkitDashboardAction extends Component {
     static template = "boardkit_dashboard.DashboardAction";
@@ -715,7 +717,7 @@ export class BoardkitDashboardAction extends Component {
                     x: clamp(geometry.x, 0, GRID_COLS - width),
                     y: Math.max(0, geometry.y),
                     w: width,
-                    h: Math.max(2, geometry.h),
+                    h: Math.max(minItemRows(item), geometry.h),
                 };
                 result[String(item.id)] = normalized;
                 maxY = Math.max(maxY, normalized.y + normalized.h);
@@ -892,7 +894,10 @@ export class BoardkitDashboardAction extends Component {
             this.state.dragSlot = geometry;
         } else {
             geometry.w = clamp(drag.orig.w + deltaX, 2, GRID_COLS - geometry.x);
-            geometry.h = Math.max(2, drag.orig.h + deltaY);
+            const resized = this.state.board.items.find(
+                (entry) => String(entry.id) === String(drag.itemId)
+            );
+            geometry.h = Math.max(minItemRows(resized), drag.orig.h + deltaY);
             this.state.layout = {...this.state.layout, [drag.itemId]: geometry};
         }
     }

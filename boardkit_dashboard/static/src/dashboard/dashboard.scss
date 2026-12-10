@@ -150,13 +150,28 @@
         }
     }
 
+    .o_boardkit_dashboard_card {
+        position: relative;
+    }
+
+    // Floating item menu: top-right corner, no layout space of its own.
     .o_boardkit_dashboard_card_menu {
+        position: absolute;
+        top: 0.45rem;
+        right: 0.6rem;
+        z-index: 2;
+        line-height: 1;
         color: inherit;
         opacity: 0.5;
 
         &:hover {
             opacity: 1;
         }
+    }
+
+    // Keep long titles clear of the floating menu.
+    .o_boardkit_dashboard_card_header {
+        padding-right: 1.75rem !important;
     }
 
     .o_boardkit_dashboard_drag_icon {
