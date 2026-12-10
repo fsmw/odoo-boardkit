@@ -3426,3 +3426,39 @@ msgstr "No se pudo cargar la lista de íconos. Escribe el nombre del ícono."
 #: code:addons/boardkit_dashboard/static/src/fields/icon_picker_field.js:0
 msgid "No icon matches this search."
 msgstr "Ningún ícono coincide con la búsqueda."
+
+#. module: boardkit_dashboard
+#. odoo-javascript
+#: code:addons/boardkit_dashboard/static/src/dashboard/dashboard_action.xml:0
+msgid "Filters"
+msgstr "Filtros"
+
+#. module: boardkit_dashboard
+#. odoo-javascript
+#: code:addons/boardkit_dashboard/static/src/dashboard/dashboard_action.xml:0
+msgid "Clear"
+msgstr "Limpiar"
+
+#. module: boardkit_dashboard
+#. odoo-javascript
+#: code:addons/boardkit_dashboard/static/src/dashboard/date_filter.xml:0
+msgid "From"
+msgstr "Desde"
+
+#. module: boardkit_dashboard
+#. odoo-javascript
+#: code:addons/boardkit_dashboard/static/src/dashboard/date_filter.xml:0
+msgid "To"
+msgstr "Hasta"
+
+#. module: boardkit_dashboard
+#. odoo-javascript
+#: code:addons/boardkit_dashboard/static/src/dashboard/date_filter.xml:0
+msgid "Save"
+msgstr "Guardar"
+
+#. module: boardkit_dashboard
+#. odoo-javascript
+#: code:addons/boardkit_dashboard/static/src/dashboard/date_filter.xml:0
+msgid "Select period"
+msgstr "Seleccionar período"

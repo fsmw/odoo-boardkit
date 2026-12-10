@@ -48,6 +48,8 @@ function intersects(a, b) {
     return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
+const FILTERS_OPEN_KEY = "boardkit_dashboard.filters_open";
+
 export class BoardkitDashboardAction extends Component {
     static template = "boardkit_dashboard.DashboardAction";
     static components = {
@@ -88,6 +90,8 @@ export class BoardkitDashboardAction extends Component {
             // without reacting to every auto-refresh payload replacement.
             filterStamp: 0,
             hasSavedFilters: false,
+            // Secondary filter row; remembered per browser.
+            filtersOpen: browser.localStorage.getItem(FILTERS_OPEN_KEY) === "1",
             isFullscreen: false,
             // Pixel box of the card that follows the pointer while moving.
             dragFloat: null,
@@ -558,6 +562,27 @@ export class BoardkitDashboardAction extends Component {
             return;
         }
         this.applyFilterState(source, board);
+    }
+
+    /** Number of active record filters (the period is shown separately). */
+    get activeFilterCount() {
+        return this.state.activeFilterIds.length + this.state.customFilters.length;
+    }
+
+    /** Whether the board offers any record filter control. */
+    get hasFilterControls() {
+        return Boolean(this.state.board?.filters?.length || this.filterableModels.length);
+    }
+
+    toggleFiltersPanel() {
+        this.state.filtersOpen = !this.state.filtersOpen;
+        browser.localStorage.setItem(FILTERS_OPEN_KEY, this.state.filtersOpen ? "1" : "0");
+    }
+
+    clearAllFilters() {
+        this.state.activeFilterIds = [];
+        this.state.customFilters = [];
+        this.onFiltersChanged();
     }
 
     onFiltersChanged() {

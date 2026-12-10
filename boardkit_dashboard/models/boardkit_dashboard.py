@@ -6,6 +6,7 @@ import json
 from datetime import datetime, timedelta
 
 from dateutil.relativedelta import relativedelta
+import pytz
 from markupsafe import Markup, escape
 
 from odoo import Command, _, api, fields, models
@@ -870,6 +871,7 @@ class BoardkitDashboard(models.Model):
             "date_from": fields.Datetime.to_string(dashboard.date_from) or False,
             "date_to": fields.Datetime.to_string(dashboard.date_to) or False,
             "date_presets": presets,
+            "date_preset_ranges": dashboard._date_preset_local_ranges(presets),
             "layout": layout,
             "has_personal_layout": bool(personal_layout),
             "saved_filters": self._parse_json_dict(personal.filters_json),
@@ -1366,6 +1368,23 @@ class BoardkitDashboard(models.Model):
         return domain
 
     @api.model
+    def _date_preset_local_ranges(self, presets):
+        """Inclusive local dates of each preset, so the date picker can show
+        the period it applies (``False`` for open bounds)."""
+        tz = pytz.timezone(self.env.user.tz or self.env.context.get("tz") or "UTC")
+        ranges = {}
+        for key, __ in presets:
+            if key in ("none", "custom"):
+                continue
+            start, end = self._get_date_range(key)
+            ranges[key] = [
+                pytz.utc.localize(start).astimezone(tz).date().isoformat() if start else False,
+                (pytz.utc.localize(end).astimezone(tz) - timedelta(seconds=1)).date().isoformat()
+                if end
+                else False,
+            ]
+        return ranges
+
     def _get_date_range(self, preset, date_from=None, date_to=None):
         """Resolve a preset (or custom bounds) into naive UTC datetimes."""
         if preset == "custom":

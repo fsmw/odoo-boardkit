@@ -55,6 +55,13 @@
         .o_boardkit_dashboard_topbar_actions {
             margin-left: auto;
         }
+
+        // Optional second line with the record filters (collapsible).
+        .o_boardkit_dashboard_filterbar {
+            flex: 1 0 100%;
+            padding-top: 0.5rem;
+            border-top: 1px dashed $border-color;
+        }
     }
 
     .o_boardkit_dashboard_content {
@@ -331,6 +338,10 @@
 
             .o_boardkit_dashboard_topbar_filters {
                 grid-area: filters;
+            }
+
+            .o_boardkit_dashboard_filterbar {
+                grid-column: 1 / -1;
             }
         }
 
@@ -938,6 +949,66 @@ body.o_boardkit_dashboard_fullscreen .o_main_navbar {
 
         .o_boardkit_bank_transaction_label {
             max-width: 8rem;
+        }
+    }
+}
+
+// Period selector panel (rendered in the dropdown overlay, outside the board).
+.o_boardkit_date_panel {
+    .o_boardkit_date_presets {
+        display: flex;
+        flex-direction: column;
+        min-width: 11rem;
+        max-height: 26rem;
+        overflow-y: auto;
+        padding: 0.5rem 0;
+        border-right: 1px solid $border-color;
+    }
+
+    .o_boardkit_date_preset {
+        border: 0;
+        background: none;
+        text-align: left;
+        padding: 0.45rem 1rem;
+        color: $body-color;
+
+        &:hover {
+            background-color: $gray-100;
+        }
+
+        &.active {
+            color: $primary;
+            font-weight: 600;
+        }
+    }
+
+    .o_boardkit_date_custom {
+        padding: 0.75rem;
+        min-width: 18rem;
+    }
+
+    .o_boardkit_date_field {
+        flex: 1 1 0;
+        min-width: 0;
+
+        > span {
+            display: block;
+            font-size: 0.75rem;
+            color: $text-muted;
+        }
+    }
+
+    @include media-breakpoint-down(md) {
+        .o_boardkit_date_panel_body {
+            flex-direction: column;
+        }
+
+        .o_boardkit_date_presets {
+            flex-direction: row;
+            flex-wrap: wrap;
+            max-height: none;
+            border-right: 0;
+            border-bottom: 1px solid $border-color;
         }
     }
 }

@@ -70,32 +70,31 @@
                     >
                         <DateFilter
                             presets="state.board.date_presets"
+                            ranges="state.board.date_preset_ranges || {}"
                             value="state.dateFilter"
                             onChange.bind="onDateFilterChanged"
                         />
-                        <div
-                            t-if="state.board.filters.length"
-                            class="d-flex align-items-center gap-1 flex-wrap"
+                        <button
+                            t-if="hasFilterControls"
+                            class="btn btn-sm o_boardkit_filters_toggle"
+                            t-att-class="activeFilterCount ? 'btn-primary' : 'btn-light border'"
+                            t-att-aria-expanded="state.filtersOpen ? 'true' : 'false'"
+                            t-on-click="toggleFiltersPanel"
                         >
-                            <button
-                                t-foreach="state.board.filters"
-                                t-as="boardFilter"
-                                t-key="boardFilter.id"
-                                class="btn btn-sm rounded-pill"
-                                t-att-class="isFilterActive(boardFilter.id) ? 'btn-primary' : 'btn-outline-secondary'"
-                                t-att-title="boardFilter.model_label"
-                                t-on-click="() => this.toggleFilter(boardFilter.id)"
-                            >
-                                <t t-esc="boardFilter.name" />
-                            </button>
-                        </div>
-                        <CustomFilters
-                            t-if="filterableModels.length"
-                            models="filterableModels"
-                            filters="state.customFilters"
-                            onAdd.bind="addCustomFilter"
-                            onRemove.bind="removeCustomFilter"
-                        />
+                            <i class="fa fa-filter me-1" role="img" aria-hidden="true" />
+                            <span>Filters</span>
+                            <t t-if="activeFilterCount"> · <t t-esc="activeFilterCount" /></t>
+                            <i
+                                t-att-class="state.filtersOpen ? 'fa fa-angle-up ms-1' : 'fa fa-angle-down ms-1'"
+                                role="img"
+                                aria-hidden="true"
+                            />
+                        </button>
+                        <button
+                            t-if="activeFilterCount"
+                            class="btn btn-sm btn-link px-1 o_boardkit_filters_clear"
+                            t-on-click="clearAllFilters"
+                        >Clear</button>
                     </div>
                     <div
                         class="o_boardkit_dashboard_topbar_actions d-flex align-items-center gap-1"
@@ -146,28 +145,6 @@
                                     t-att-aria-label="state.isFullscreen ? 'Exit Full Screen' : 'Full Screen'"
                                 />
                             </button>
-                            <button
-                                t-if="state.board.is_manager"
-                                class="btn btn-sm btn-primary d-none d-md-inline-block"
-                                t-on-click="addItem"
-                            >
-                                <i
-                                class="fa fa-plus me-1"
-                                role="img"
-                                aria-label="Add"
-                            />Add Item
-                            </button>
-                            <button
-                                class="btn btn-sm btn-light d-none d-md-inline-block"
-                                title="Edit Layout"
-                                t-on-click="enterEditMode"
-                            >
-                                <i
-                                    class="fa fa-th-large"
-                                    role="img"
-                                    aria-label="Edit layout"
-                                />
-                            </button>
                             <Dropdown>
                                 <button class="btn btn-sm btn-light">
                                     <i
@@ -177,6 +154,16 @@
                                     />
                                 </button>
                                 <t t-set-slot="content">
+                                    <DropdownItem
+                                        t-if="state.board.is_manager"
+                                        onSelected.bind="addItem"
+                                    >
+                                        Add Item
+                                    </DropdownItem>
+                                    <DropdownItem onSelected.bind="enterEditMode">
+                                        Edit Layout
+                                    </DropdownItem>
+                                    <div class="dropdown-divider" />
                                     <DropdownItem onSelected.bind="copyShareLink">
                                         Copy Link
                                     </DropdownItem>
@@ -232,6 +219,29 @@
                                 </t>
                             </Dropdown>
                         </t>
+                    </div>
+                    <div
+                        t-if="state.filtersOpen and hasFilterControls"
+                        class="o_boardkit_dashboard_filterbar d-flex align-items-center gap-2 flex-wrap"
+                    >
+                        <button
+                            t-foreach="state.board.filters"
+                            t-as="boardFilter"
+                            t-key="boardFilter.id"
+                            class="btn btn-sm rounded-pill"
+                            t-att-class="isFilterActive(boardFilter.id) ? 'btn-primary' : 'btn-outline-secondary'"
+                            t-att-title="boardFilter.model_label"
+                            t-on-click="() => this.toggleFilter(boardFilter.id)"
+                        >
+                            <t t-esc="boardFilter.name" />
+                        </button>
+                        <CustomFilters
+                            t-if="filterableModels.length"
+                            models="filterableModels"
+                            filters="state.customFilters"
+                            onAdd.bind="addCustomFilter"
+                            onRemove.bind="removeCustomFilter"
+                        />
                     </div>
                 </div>
                 <!-- Edit mode hint -->
