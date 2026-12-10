@@ -30,6 +30,17 @@ class TestBankOverview(TransactionCase):
             }
         )
 
+    def test_export_bank_summary_has_currency_and_scope(self):
+        data = self.item.with_context(lang="en_US").get_export_data(
+            {"bank_journal_id": self.journal.id}
+        )
+        row = dict(zip(data["headers"], data["rows"][0], strict=True))
+        self.assertEqual(row["Journal ID"], self.journal.id)
+        self.assertEqual(row["Currency"], self.company.currency_id.name)
+        self.assertIsNone(row["Amount"])
+        self.assertIn("not filtered", row["Scope"])
+        self.assertIn("10", row["Scope"])
+
     def test_empty_bank_journal_returns_summary_and_empty_activity(self):
         data = self.item._get_data({"bank_journal_id": self.journal.id})
         bank = next(item for item in data["journals"] if item["id"] == self.journal.id)

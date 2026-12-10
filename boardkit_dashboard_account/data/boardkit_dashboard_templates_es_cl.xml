@@ -298,6 +298,8 @@
           "list_columns": [
             "name",
             "partner_id",
+            "currency_id",
+            "state",
             "amount_total",
             "amount_residual",
             "payment_state",

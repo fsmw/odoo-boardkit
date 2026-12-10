@@ -5,6 +5,8 @@ import codecs
 import csv
 import io
 import json
+import sys
+from decimal import Decimal
 
 from werkzeug.exceptions import Forbidden
 
@@ -126,6 +128,30 @@ class BoardkitDashboardController(http.Controller):
             sheet.write(0, column, str(header), bold)
         for row_index, row in enumerate(data["rows"], start=1):
             for column, value in enumerate(row):
+                # Excel numbers have at most 15 reliable decimal digits.
+                # Preserve the payload representation as literal text when
+                # numeric storage would round it; this does not recover SQL
+                # precision already lost by an upstream float calculation.
+                if isinstance(value, int | float | Decimal) and not isinstance(
+                    value, bool
+                ):
+                    number = Decimal(str(value))
+                    if not number.is_finite():
+                        raise ValueError("Nonfinite spreadsheet number")
+                    as_text = (
+                        isinstance(value, Decimal)
+                        or len(number.as_tuple().digits) > 15
+                        or (
+                            isinstance(value, float)
+                            and (
+                                (value != 0 and abs(value) < sys.float_info.min)
+                                or Decimal(format(value, ".16g")) != number
+                            )
+                        )
+                    )
+                    if as_text:
+                        sheet.write_string(row_index, column, str(value))
+                        continue
                 sheet.write(row_index, column, value)
         workbook.close()
         return output.getvalue()

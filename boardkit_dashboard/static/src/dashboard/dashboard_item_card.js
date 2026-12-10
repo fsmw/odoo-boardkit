@@ -22,8 +22,6 @@ import {ListCard} from "./list_card";
 import {_t} from "@web/core/l10n/translation";
 import {useService} from "@web/core/utils/hooks";
 
-// Variations of at least this many percent are shown without decimals.
-const TREND_WHOLE_PERCENT_FROM = 10;
 // Cards that show an icon badge next to their title in the Clean style.
 const ICON_BADGE_TYPES = ["tile", "kpi"];
 // Items whose body is one aggregated value rather than a chart or list.
@@ -153,10 +151,8 @@ export class DashboardItemCard extends Component {
         if (!this.isClean || !Number.isFinite(delta.percent)) {
             return delta.value;
         }
-        const rounded =
-            delta.percent >= TREND_WHOLE_PERCENT_FROM
-                ? Math.round(delta.percent)
-                : Math.round(delta.percent * 10) / 10;
+        // Whole percentages, as in Bsale's summary.
+        const rounded = Math.round(delta.percent);
         return `${formatNumber(rounded, "exact")}%`;
     }
 

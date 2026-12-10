@@ -4,8 +4,11 @@
 import csv
 import io
 import json
+import zipfile
+from decimal import Decimal
 from unittest.mock import patch
 from urllib.parse import quote
+from xml.etree import ElementTree as ET
 
 from odoo.tests import HttpCase, tagged
 
@@ -19,6 +22,42 @@ from .common import BoardkitDashboardCommon
 
 @tagged("post_install", "-at_install")
 class TestItemExportData(BoardkitDashboardCommon):
+    def test_xlsx_keeps_precision_as_text(self):
+        values = [123456.78901234567, Decimal("123456.7890123456789")]
+        content = BoardkitDashboardController._to_xlsx(
+            {"name": "Precision", "headers": ["Value"], "rows": [[v] for v in values]}
+        )
+        ns = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            strings = [
+                "".join(node.itertext())
+                for node in ET.fromstring(archive.read("xl/sharedStrings.xml")).findall(
+                    "s:si", ns
+                )
+            ]
+            sheet = ET.fromstring(archive.read("xl/worksheets/sheet1.xml"))
+        for index, value in enumerate(values, 2):
+            cell = sheet.find(f".//s:c[@r='A{index}']", ns)
+            self.assertEqual(cell.get("t"), "s")
+            self.assertEqual(
+                strings[int(cell.findtext("s:v", namespaces=ns))], str(value)
+            )
+
+    def test_list_order_is_unique_across_pages_and_export(self):
+        self.partners.write({"name": "Synthetic tie"})
+        item = self._create_item(
+            name="Stable list",
+            item_type="list",
+            page_size=1,
+            sort_field_id=self._field("res.partner", "name").id,
+            sort_dir="desc",
+            list_column_ids=[(0, 0, {"field_id": self._field("res.partner", "id").id})],
+        )
+        expected = sorted(self.partners.ids, reverse=True)
+        pages = [item._get_list_data({"offset": offset}) for offset in range(3)]
+        self.assertEqual([page["rows"][0]["id"] for page in pages], expected)
+        self.assertEqual(item.get_export_data()["rows"], [[key] for key in expected])
+
     def test_export_tile(self):
         data = self.tile.get_export_data()
         self.assertEqual(data["name"], "Partner Count")

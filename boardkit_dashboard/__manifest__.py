@@ -44,6 +44,9 @@
         "web.assets_tests": [
             "boardkit_dashboard/static/tests/tours/**/*",
         ],
+        "web.assets_unit_tests": [
+            "boardkit_dashboard/static/tests/**/*.test.js",
+        ],
     },
     "images": [
         "static/description/banner.png",

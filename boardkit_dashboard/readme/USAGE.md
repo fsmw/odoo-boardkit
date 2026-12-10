@@ -118,7 +118,14 @@ the first palette color. Switch it to _Manual_ to pick the background and font
 colors by hand.
 
 - Use _Export CSV_ / _Export XLSX_ in an item menu to download its data with the
-  current filters applied. Lists export all rows, ignoring pagination.
+  current filters applied. Lists ignore pagination, subject to the export row cap.
+  Plain lists use record ID as a final sort key so tied values keep the same order
+  across pages and exports (provided the source records have not changed).
+- XLSX preserves Decimal values and numbers exceeding Excel's reliable precision
+  as **text**, rather than silently rounding them. Ordinary safe numbers remain
+  numeric. Text cells are not included in ordinary Excel SUM operations: keep
+  them as text when exact values matter. This preserves the received payload,
+  not precision already lost upstream by a float calculation.
 - Any dashboard user can switch to _Edit Layout_ mode to drag and resize items. Managers
   can save the default layout for everyone; regular users save a personal layout and can
   reset it back to the default one.

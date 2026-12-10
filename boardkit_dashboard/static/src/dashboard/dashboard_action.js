@@ -68,6 +68,7 @@ export class BoardkitDashboardAction extends Component {
         this.contentRef = useRef("content");
         this.refreshTimer = null;
         this.loadToken = 0;
+        this.itemRequests = new Map();
         this.drag = null;
         this.dragScrollFrame = null;
         this.savedLayout = null;
@@ -120,6 +121,8 @@ export class BoardkitDashboardAction extends Component {
         useExternalListener(browser, "fullscreenchange", this.onFullscreenChange);
         onWillStart(() => this.loadDashboard());
         onWillUnmount(() => {
+            this.itemRequests.clear();
+            this.loadToken += 1;
             this.clearAutoRefresh();
             this.unbindDragListeners();
             // Leaving the action (e.g. drilldown) must restore the Odoo navbar.
@@ -299,6 +302,9 @@ export class BoardkitDashboardAction extends Component {
     // ------------------------------------------------------------------
 
     async loadDashboard() {
+        this.itemRequests.clear();
+        this.loadToken += 1;
+        this.state.itemData = {};
         this.state.loading = true;
         let dashboardId = this.resolveDashboardId();
         if (!dashboardId) {
@@ -365,32 +371,80 @@ export class BoardkitDashboardAction extends Component {
         return params;
     }
 
+    _startItemRequest(itemId, params) {
+        // Filters may be edited before Apply or mutated by a dimension widget.
+        // Keep the JSON request context attached to its corresponding payload.
+        const request = {pending: true, params: JSON.parse(JSON.stringify(params))};
+        this.itemRequests.set(itemId, request);
+        return request;
+    }
+
+    _finishItemRequest(itemId, request, payload) {
+        if (this.itemRequests.get(itemId) !== request) {
+            return false;
+        }
+        request.pending = false;
+        this.state.itemData = {...this.state.itemData, [itemId]: payload};
+        return true;
+    }
+
     async loadItemsData() {
         const board = this.state.board;
         if (!board || !board.items.length) {
             return;
         }
         const itemIds = board.items.map((item) => item.id);
-        // Keep previous payloads visible while fetching so auto-refresh and
-        // filter changes do not flash empty cards or reset open drill stacks.
+        // Refresh resets transient selections to the configured view. Keep the
+        // old cards visible, but do not export until each new payload arrives.
         const token = ++this.loadToken;
-        const data = await this.orm.call("boardkit.dashboard.item", "get_items_data", [
-            itemIds,
-            this.buildParams(),
-        ]);
-        if (token !== this.loadToken) {
-            return;
+        const params = this.buildParams();
+        const requests = new Map(
+            itemIds.map((id) => [id, this._startItemRequest(id, params)])
+        );
+        try {
+            const data = await this.orm.call(
+                "boardkit.dashboard.item",
+                "get_items_data",
+                [itemIds, params]
+            );
+            if (token !== this.loadToken) {
+                return;
+            }
+            for (const id of itemIds) {
+                this._finishItemRequest(id, requests.get(id), data[id]);
+            }
+        } catch (error) {
+            if (token !== this.loadToken) {
+                return;
+            }
+            for (const id of itemIds) {
+                this._finishItemRequest(id, requests.get(id), {
+                    error: _t("Could not load this item. Refresh and try again."),
+                });
+            }
+            throw error;
         }
-        this.state.itemData = data;
     }
 
     async reloadItem(itemId, extraParams = {}) {
-        const params = {...this.buildParams(), ...extraParams};
-        const payload = await this.orm.call("boardkit.dashboard.item", "get_data", [
-            [itemId],
-            params,
-        ]);
-        this.state.itemData = {...this.state.itemData, [itemId]: payload};
+        const globalParams = this.buildParams();
+        const params = {...globalParams, ...extraParams};
+        const request = this._startItemRequest(itemId, globalParams);
+        try {
+            const payload = await this.orm.call("boardkit.dashboard.item", "get_data", [
+                [itemId],
+                params,
+            ]);
+            this._finishItemRequest(itemId, request, payload);
+        } catch (error) {
+            if (
+                this._finishItemRequest(itemId, request, {
+                    error: _t("Could not load this item. Refresh and try again."),
+                })
+            ) {
+                throw error;
+            }
+        }
     }
 
     setupAutoRefresh() {
@@ -1055,7 +1109,40 @@ export class BoardkitDashboardAction extends Component {
     }
 
     exportItem(item, format) {
-        const params = encodeURIComponent(JSON.stringify(this.buildParams()));
+        const data = this.state.itemData[item.id];
+        if (
+            this.state.loading ||
+            this.itemRequests.get(item.id)?.pending ||
+            !data ||
+            data.error
+        ) {
+            this.notification.add(_t("Wait for this item to load, or refresh it."), {
+                type: "warning",
+            });
+            return;
+        }
+        // Use the effective visible payload, not an unconfirmed selector value.
+        // Only these per-card keys supplement the global filters/dimensions.
+        const runtimeParams = {
+            ...(this.itemRequests.get(item.id)?.params || this.buildParams()),
+        };
+        if (
+            data.type === "bank_overview" &&
+            Number.isInteger(data.selected_journal_id) &&
+            data.selected_journal_id > 0
+        ) {
+            runtimeParams.bank_journal_id = data.selected_journal_id;
+        }
+        if (
+            data.type === "list" &&
+            !data.grouped &&
+            data.sort_field &&
+            ["asc", "desc"].includes(data.sort_dir)
+        ) {
+            runtimeParams.sort_field = data.sort_field;
+            runtimeParams.sort_dir = data.sort_dir;
+        }
+        const params = encodeURIComponent(JSON.stringify(runtimeParams));
         window.open(
             `/boardkit_dashboard/item/${item.id}/export/${format}?params=${params}`,
             "_blank"

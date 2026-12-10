@@ -18,6 +18,91 @@ class BoardkitDashboardItem(models.Model):
             return self._get_bank_overview_data(params or {})
         return super()._get_data(params)
 
+    def _get_export_rows(self, params):
+        if self.item_type != "bank_overview":
+            return super()._get_export_rows(params)
+        # Reuse the same access-controlled, company-scoped payload as the UI.
+        # Never run the reconciliation action or query a wider bank history.
+        data = self._get_data(params)
+        headers = [
+            _("Section"),
+            _("Journal ID"),
+            _("Journal"),
+            _("Currency"),
+            _("Statement line ID"),
+            _("Date"),
+            _("Label"),
+            _("Balance"),
+            _("Amount"),
+            _("To reconcile"),
+            _("To check"),
+            _("Status"),
+            _("Refreshed at (UTC)"),
+            _("Scope"),
+        ]
+        selected = data["selected_journal"]
+        if not selected:
+            return headers, [
+                [
+                    _("Information"),
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    None,
+                    data["refreshed_at"],
+                    _("No accessible bank journal"),
+                ]
+            ]
+        scope = _(
+            "Current visible summary and up to 10 recent visible transactions; "
+            "not filtered by dashboard dates"
+        )
+        rows = [
+            [
+                _("Summary"),
+                selected["id"],
+                selected["name"],
+                selected["currency"]["code"],
+                None,
+                None,
+                None,
+                selected["balance"],
+                None,
+                selected["number_to_reconcile"],
+                selected["number_to_check"],
+                None,
+                data["refreshed_at"],
+                scope,
+            ]
+        ]
+        for line in data["transactions"]:
+            rows.append(
+                [
+                    _("Transaction"),
+                    selected["id"],
+                    selected["name"],
+                    line["currency"]["code"],
+                    line["id"],
+                    line["date"],
+                    line["label"],
+                    None,
+                    line["amount"],
+                    None,
+                    None,
+                    line["status"],
+                    data["refreshed_at"],
+                    scope,
+                ]
+            )
+        return headers, rows
+
     def _get_bank_overview_data(self, params):
         """Return the current user's visible bank journals and one journal's lines."""
         Journal = self.env["account.journal"]

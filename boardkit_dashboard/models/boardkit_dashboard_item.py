@@ -1877,13 +1877,15 @@ class BoardkitDashboardItem(models.Model):
         order = list(range(len(labels)))
         if chart_sort in ("label_asc", "label_desc"):
             order.sort(
-                key=lambda i: (labels[i] or ""), reverse=chart_sort == "label_desc"
+                key=lambda i: labels[i] or "", reverse=chart_sort == "label_desc"
             )
         elif chart_sort in ("value_asc", "value_desc"):
             totals = [
                 sum(dataset["data"][i] or 0 for dataset in datasets) for i in order
             ]
-            order.sort(key=lambda i: totals[i], reverse=chart_sort == "value_desc")
+            # Ties are ordered by label so rankings are deterministic.
+            sign = -1 if chart_sort == "value_desc" else 1
+            order.sort(key=lambda i: (sign * totals[i], str(labels[i] or "")))
         if record_limit is None:
             record_limit = self.record_limit
         if record_limit and record_limit > 0:
@@ -2266,7 +2268,10 @@ class BoardkitDashboardItem(models.Model):
         if sort_field not in columns.filtered("store").mapped("name"):
             sort_field = self.sort_field_id.name if self.sort_field_id else False
             sort_dir = self.sort_dir if self.sort_field_id else "asc"
-        order = f"{sort_field} {sort_dir}" if sort_field else None
+        order = f"{sort_field} {sort_dir}" if sort_field else model._order
+        # LIMIT/OFFSET and full exports must resolve equal sort values alike.
+        if not any(term.strip().split()[0] == "id" for term in order.split(",")):
+            order = f"{order}, id {sort_dir}"
         records = model.search(domain, offset=offset, limit=limit, order=order)
         return {
             "type": "list",
